@@ -1,5 +1,6 @@
 const $=(t,a,b)=>{t=Math.min(1,Math.max(0,(t-a)/(b-a)));return t*t*(3-2*t)},L=(a,b,t)=>a+(b-a)*t;
-const TL=[['dust',0,10],['snow',10,22],['bridge',22,34],['eclipse',34,46],['reentry',46,56],['sea',56,68],['city',68,78],['city',78,88],['sunrise',88,104],['end',104,114]];
+// [場面, 開始秒, 終了秒, 本来の長さ(省略可。短く使うとき動きを早回しする)]
+const TL=[['dust',0,10],['snow',10,20,12],['bridge',20,31],['sakura',31,40],['eclipse',40,47,12],['karuta',47,65],['cityday',65,76],['sea',76,92],['city',92,100],['sunrise',100,113],['end',113,119]];
 const cv=document.getElementById('c'),q=new URLSearchParams(location.search),W=+q.get('w')||1920,Hh=+q.get('h')||804;
 const SS=+q.get('s')||1,RW=Math.round(W*SS),RH=Math.round(Hh*SS);
 cv.width=W;cv.height=Hh;
@@ -89,32 +90,32 @@ function txt(s,x,y,size,o){o={a:1,sp:.12,al:'left',f:JP,w:500,c:'246,240,228',b:
  if(o.b>.05)X.filter=`blur(${o.b*Hh/804}px)`;X.shadowColor=`rgba(0,0,0,${.65*o.a})`;X.shadowBlur=size*Hh*.5;X.fillStyle=`rgba(${o.c},${o.a})`;X.fillText(s,px,Hh/2-y*Hh);X.restore();return w/Hh}
 const env=(t,a,b,i=1.1,o=.8)=>$(t,a,a+i)*(1-$(t,b-o,b));
 function line(s,x,y,size,t,a,b,o={}){const e=env(t,a,b);txt(s,x,y,size,{...o,a:e*(o.a||1),b:(1-$(t,a,a+1.3))*9+$(t,b-.8,b)*5,sp:(o.sp??.12)+.012*(t-a)})}
-function scrim(e){const g=X.createRadialGradient(0,0,0,0,0,1);for(let i=0;i<=8;i++)g.addColorStop(i/8,`rgba(0,0,0,${.72*e*Math.pow(1-$(i/8,0,1),1.2)})`);X.save();X.translate(W/2-.85*Hh,Hh*.87);X.scale(1.05*Hh,.45*Hh);X.fillStyle=g;X.fillRect(-1,-1,2,2);X.restore()}
+function dim(x,y,rx,ry,q){if(q<.003)return;const g=X.createRadialGradient(0,0,0,0,0,1);for(let i=0;i<=8;i++)g.addColorStop(i/8,`rgba(0,0,0,${q*Math.pow(1-$(i/8,0,1),1.2)})`);X.save();X.translate(W/2+x*Hh,Hh/2-y*Hh);X.scale(rx*Hh,ry*Hh);X.fillStyle=g;X.fillRect(-1,-1,2,2);X.restore()}
+function scrim(e){dim(-.85,-.37,1.05,.45,.72*e)}
 function chapter(year,big,cap,t,a,b,side=-1){const F=window.FILM,x=side<0?-1.07:1.07,al=side<0?'left':'right',e=env(t,a,b);const age=year-F.birth;scrim(e);
  txt(String(year),x,-.245,.150,{f:EN,w:300,al,a:e*.96,sp:.03+.004*(t-a),b:(1-$(t,a,a+1.2))*12});
  if(age>0)txt(age+'歳の年',side<0?x+.355:x-.355,-.243,.030,{al,a:env(t,a+.5,b)*.9,sp:.22,c:'255,196,130'});
  X.fillStyle=`rgba(255,190,120,${e*.75})`;const lw=.42*$(t,a+.3,a+2)*Hh;X.fillRect(side<0?W/2+x*Hh:W/2+x*Hh-lw,Hh/2+.272*Hh,lw,Math.max(1,1.4*Hh/804));
  line(big,x,-.345,.047,t,a+.7,b,{al,sp:.10});line(cap,x,-.408,.0265,t,a+1.3,b,{al,sp:.14,a:.82})}
+function vert(s,x,y,size,t,a,b){[...s].forEach((c,k)=>{const d=k*.16,e=env(t,a+d,b,1.0,.9);txt(c,x,y-k*size*1.24,size,{al:'center',a:e,b:(1-$(t,a+d,a+d+1.2))*10,sp:0,w:500})})}
+function stat(s,v,y,t,a,b){const e=env(t,a,b),n=Math.round(Math.abs(v)*$(t,a+.2,a+1.8));dim(.80,y+.02,.55,.11,.62*e);txt(s,.76,y+.012,.030,{al:'right',a:e*.95,sp:.12});txt((v<0?'−':'+')+n+'%',1.02,y,.085,{f:EN,w:400,al:'right',a:e,sp:.02,c:v<0?'190,212,255':'255,200,135'})}
+function frag(s,tag,x,y,t,a,b){dim(x,y-.02,.62,.17,.75*env(t,a,b));txt(s,x,y,.031,{al:'center',a:env(t,a,b),b:(1-$(t,a,a+1.1))*8,sp:.08});const e=env(t,a+1.5,b);if(e>.01){const w=txt(tag,x,y-.062,.024,{al:'center',a:e,sp:.16,c:'255,196,130'});X.strokeStyle=`rgba(255,190,120,${e*.7})`;X.lineWidth=1.2*Hh/804;X.strokeRect(W/2+(x-w/2-.018)*Hh,Hh/2-(y-.032)*Hh,(w+.036)*Hh,.042*Hh)}}
 function text(T){X.setTransform(1,0,0,1,0,0);X.clearRect(0,0,W,Hh);const F=window.FILM;
- if(T<10){const q=`${F.name}　${F.birth}`,n=Math.floor(Math.max(0,(T-1.3)/.24)),a=$(T,.5,1.2)*(1-$(T,6.9,7.5));
-  if(a>0){const y=.035;X.strokeStyle=`rgba(230,225,215,${a*.55})`;X.lineWidth=1.3*Hh/804;X.beginPath();X.moveTo(W/2-.36*Hh,Hh/2+.0*Hh);X.lineTo(W/2+.36*Hh,Hh/2);X.stroke();
-   const w=txt(q.slice(0,n)||' ',-.35,y-.012,.05,{a})||0;if((T*1.8)%1<.55||(T>1.3&&T<3.6)){X.fillStyle=`rgba(255,190,120,${a})`;X.fillRect(W/2+(-.35+(n?w+.018:0))*Hh,Hh/2-.068*Hh,2.4*Hh/804,.052*Hh)}}
-  line('この人物の記録は、見つかりませんでした。',0,-.075,.028,T,4.3,7.4,{al:'center',a:.85});line('ならば、その人が生きた時代を辿ろう。',0,-.012,.044,T,7.4,10.1,{al:'center'})}
- else if(T<22)chapterX(T);
- else if(T<34){if(T<28.6)chapter(F.birth,'世界最長の橋が、海峡をつないだ。','４月５日　明石海峡大橋 開通（当時、世界最長の吊り橋）',T,22.6,28.4);
-  const e=env(T,28.9,34,1.6,.9);txt(F.name,0,.115,.150,{al:'center',a:e,sp:.42+.02*(T-29),w:700,c:'255,251,244',b:(1-$(T,28.9,30.8))*16});line('— ある二十八年の、時代の記憶 —',0,.305,.030,T,30.0,33.9,{al:'center',sp:.3,w:700,c:'255,250,242'})}
- else if(T<46)chapter(2009,'昼が、夜になった。','７月２２日　皆既日食　日本の陸地では４６年ぶり',T,38.6,45.2);
- else if(T<56)chapter(2010,'七年の旅を終え、光になって還った。','６月１３日　小惑星探査機「はやぶさ」 地球帰還',T,47.6,55.6);
- else if(T<68){chapter(2011,'忘れられない春が来た。','３月１１日　東日本大震災',T,57.4,62.9);line('それでも、灯は消えなかった。',0,.27,.047,T,63.3,67.8,{al:'center',sp:.16})}
- else if(T<78)chapter(2016,'十八歳が、未来を選べるようになった。','６月１９日　選挙権年齢、18歳以上へ',T,69,77.6);
- else if(T<88)chapter(2020,'街から、音が消えた。','春　新型コロナウイルス感染拡大',T,79.2,87.5);
- else if(T<104){chapter(F.now,'そして、いま。','',T,89.4,94.4);line('その物語は、まだどこにも書かれていない。',-1.07,-.40,.044,T,94.9,99.2);line('続きを書けるのは、本人だけだ。',-1.07,-.40,.044,T,99.5,103.8)}
- else{const e=env(T,104.8,113.6,1.6,1);txt(F.name,0,.045,.088,{al:'center',a:e,sp:.4,w:700,b:(1-$(T,104.8,106.4))*10});
-  const s=`${F.birth} —`;const w=txt(s,-.02,-.075,.066,{f:EN,w:400,al:'center',a:env(T,106.2,113.6,1.2,1),sp:.08})||0;if((T*1.1)%1<.55&&T>107){X.fillStyle=`rgba(255,190,120,${1-$(T,112.8,113.5)})`;X.fillRect(W/2+(-.02+w/2+.03)*Hh,Hh/2+.026*Hh,2.4*Hh/804,.055*Hh)}
-  line('公開情報に本人の記録を確認できなかったため、同じ時代の出来事をもとに構成しました。',0,-.335,.021,T,107.4,113.6,{al:'center',a:.7,sp:.1});line('本人の体験を描いたものではありません。映像と音楽はすべてコードで生成しています。',0,-.38,.021,T,107.4,113.6,{al:'center',a:.62,sp:.1})}}
-function chapterX(T){if(T<16.4)chapter(window.FILM.birth,'長野に、世界が集まった冬。','２月７日　長野オリンピック開幕',T,10.9,16.2);scrim(env(T,16.6,21.6));line('その年、ひとつの灯がともった。',-1.07,-.345,.047,T,16.6,21.6)}
+ for(const c of F.script){const[k,a,b,...r]=c;if(T<a-.1||T>b+.1)continue;
+  if(k=='chapter')chapter(r[0],r[1],r[2]||'',T,a,b);
+  else if(k=='plain'){scrim(env(T,a,b));line(r[0],-1.07,-.335,.050,T,a,b);line(r[1],-1.07,-.402,.0265,T,a+.7,b,{al:'left',sp:.14,a:.9})}
+  else if(k=='low'){if(r[1]!==0)scrim(env(T,a,b));line(r[0],-1.07,-.385,.047,T,a,b)}
+  else if(k=='mid'){if((r[1]??0)>.3)dim(0,r[1],1.1,.09,.6*env(T,a,b));line(r[0],0,r[1]??-.012,r[2]||.044,T,a,b,{al:'center',sp:.16})}
+  else if(k=='vert')vert(r[0],r[1],r[2],r[3],T,a,b);
+  else if(k=='stat')stat(r[0],r[1],r[2],T,a,b);
+  else if(k=='frag')frag(r[0],r[1],r[2],r[3],T,a,b);
+  else if(k=='title'){txt(F.name,0,.115,.150,{al:'center',a:env(T,a,b,1.6,.9),sp:.42+.02*(T-a),w:700,c:'255,251,244',b:(1-$(T,a,a+1.9))*16});line(r[0],0,.305,.030,T,a+1.1,b,{al:'center',sp:.3,w:700,c:'255,250,242'})}
+  else if(k=='end'){txt(F.name,0,.085,.088,{al:'center',a:env(T,a,b,1.3,.9),sp:.4,w:700,b:(1-$(T,a,a+1.4))*10});const w=txt(`${F.birth} —`,-.02,-.035,.066,{f:EN,w:400,al:'center',a:env(T,a+.8,b,1,.9),sp:.08})||0;
+   if((T*1.1)%1<.55&&T>a+1.4){X.fillStyle=`rgba(255,190,120,${1-$(T,b-.8,b-.1)})`;X.fillRect(W/2+(-.02+w/2+.03)*Hh,Hh/2-.014*Hh,2.4*Hh/804,.055*Hh)}r[0].forEach((s,i)=>line(s,0,-.27-.042*i,.0205,T,a+1,b,{al:'center',a:.72,sp:.1}))}}}
 
-window.render=T=>{const i=TL.findIndex(s=>T<s[2]),[nm,a,b]=TL[i<0?9:i],t=T-a,d=b-a;let A=[0,0,0,0],E=1,wh=0,ray=0,sun=[.5,.5],stk=.10,G=[.0,.004,.012];const asp=W/Hh;
+let kT=null;
+window.DUR=TL.at(-1)[2];
+window.render=T=>{const i=TL.findIndex(s=>T<s[2]),[nm,a,b,nd]=TL[i<0?TL.length-1:i],d=nd||b-a,t=(T-a)*d/(b-a);let A=[0,0,0,0],E=1,wh=0,ray=0,sun=[.5,.5],stk=.10,G=[.0,.004,.012];const asp=W/Hh;
  const inn=x=>$(t,0,x),out=x=>1-$(t,d-x,d);let useM=false;
  if(nm=='dust'){E=inn(1)*out(.6)}
  if(nm=='snow'){const w=snowMatte(t,d);useM=true;A=[...w,0];E=1.5*inn(1.6)*out(.7);G=[0,.008,.03]}
@@ -122,13 +123,15 @@ window.render=T=>{const i=TL.findIndex(s=>T<s[2]),[nm,a,b]=TL[i<0?9:i],t=T-a,d=b
  if(nm=='eclipse'){const x=t<5?L(.105,0,Math.pow(t/5,.8)):t<10?0:L(0,-.026,(t-10)/2);const dia=t<8?-$(t,3.9,4.6)*(1-$(t,4.9,6.0)):$(t,10.3,11.0);const tot=$(t,3.7,4.9)*(1-$(t,10.6,11.8));const br=t<5?L(.65,.9,t/5)*(1-$(t,3.7,4.7)):$(t,10.6,11.8)*.7;
   A=[x+(t<5?0.0035*(1-$(t,4.9,5.3)):0),tot,br,dia];E=L(.62,1.2,tot)*inn(1);wh=$(t,11.2,12)*.98;sun=[.5,.615];ray=.22*(1-tot);stk=.10+.16*Math.exp(-Math.pow((t-4.8)*2,2));G=[0,.006,.022]}
  if(nm=='reentry'){const T1=L(-.02,1.03,Math.max(0,(t-.9)/8.6));const br=Math.exp(-Math.pow((T1-.50)*4.6,2))*1.25+.65*Math.exp(-Math.pow((T1-.68)*12,2))+.16*$(T1,0,.2)*(1-$(T1,.85,1));A=[T1,br*(.9+.12*Math.sin(t*31)*Math.sin(t*17)),0,0];E=1.35*out(.9);wh=(1-$(t,0,.9))*.98;stk=.16;G=[0,.008,.02]}
- if(nm=='sea'){A=[L(-.0,1.05,$(t,4.8,9.8)),0,0,0];E=1.35*inn(1.6)*out(.9);stk=.07;G=[0,.008,.026]}
- if(nm=='city'&&a==68){E=1.35*inn(.9)*out(.8);stk=.14;G=[.004,.004,.024]}
- if(nm=='city'&&a==78){cityMatte(t,d);useM=true;A=[1,L(.05,.012,t/d),0,0];E=.80*inn(1.2)*out(.9);const f=.95;sun=[.5,.5+0*.085*f];ray=.35;stk=.05;G=[.0,.010,.022]}
- if(nm=='sunrise'){const e=$(t,.5,8.5);hillMatte(t,d,e);useM=true;A=[e,L(-.012,.078,$(t,.5,11)),0,0];E=L(.95,.60,e)*inn(1.6);const f=1.25;sun=[.5+.14*f/asp,.5+(A[1]+.055)*f];ray=.35*e;wh=$(t,15.0,16)*.97;G=[.012,.004,.022]}
+ if(nm=='sea'){A=[L(-.0,1.05,$(t,3,12.5)),0,0,0];E=1.35*inn(1.6)*out(.9);stk=.07;G=[0,.008,.026]}
+ if(nm=='city'){E=1.35*inn(.9)*out(.8);stk=.14;G=[.004,.004,.024]}
+ if(nm=='cityday'){cityMatte(t,d);useM=true;A=[1,L(.05,.012,t/d),0,0];E=.80*inn(1.2)*out(.9);const f=.95;sun=[.5,.5+0*.085*f];ray=.35;stk=.05;G=[.0,.010,.022]}
+ if(nm=='sakura'){sakuraMatte(t,d);useM=true;E=L(.50,.60,t/d)*inn(1.2)*out(.8);sun=[.5-.12/asp,.67];ray=.30;stk=.03;G=[.012,.004,.014]}
+ if(nm=='karuta'){E=1.25*inn(1.6)*out(.9)*(1-.55*Math.exp(-Math.pow((t-8.75)*5,2)));stk=.05;G=[.004,.003,.010]}
+ if(nm=='sunrise'){const e=$(t,1.5,8.5);hillMatte(t,d,e);useM=true;A=[e,L(-.012,.078,$(t,1,11)),0,0];E=L(.95,.60,e)*inn(1.6);const f=1.25;sun=[.5+.14*f/asp,.5+(A[1]+.055)*f];ray=.35*e;wh=$(t,d-1,d)*.97;G=[.012,.004,.022]}
  if(nm=='end'){wh=(1-$(t,0,1.6))*.97;E=out(.8)}
  if(useM)up(mT,M);text(T);up(xT,X);
- cache[nm]??=prog(SCENES[nm]);draw(cache[nm],main,{uT:t,uD:d,uA:A},{uN:nT,uM:mT});
+ const sk=nm=='cityday'?'city':nm;cache[sk]??=prog(SCENES[sk]);if(nm=='karuta'&&!kT){kT=tex(gl.LINEAR);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,karutaAtlas().canvas);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}draw(cache[sk],main,{uT:t,uD:d,uA:A},{uN:nT,uM:mT,uC:kT||mT});
  let src=main;for(let k=0;k<7;k++){draw(pp.down,dn[k],{uMode:k?0:1},{uS:src.t});src=dn[k]}
  let ac=dn[6];for(let k=5;k>=0;k--){draw(pp.up,upb[k],{},{uS:dn[k].t,uB:ac.t});ac=upb[k]}
  draw(pp.streak,st,{uMode:stk,uRay:ray,uSun:sun},{uS:dn[2].t});

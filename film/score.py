@@ -2,7 +2,7 @@
 import numpy as np, sys
 from scipy.signal import fftconvolve, butter, sosfilt
 from scipy.io import wavfile
-SR=48000; D=114.0; N=int(SR*D); rng=np.random.default_rng(1998)
+SR=48000; D=119.0; N=int(SR*D); rng=np.random.default_rng(1998)
 dry=np.zeros((N,2)); wet=np.zeros((N,2))
 hz=lambda m:440*2**((m-69)/12)
 NM={'C':0,'D':2,'E':4,'F':5,'G':7,'A':9,'B':11}
@@ -54,70 +54,92 @@ def chord(names,t,L,g=.1,**k):
     for s in names.split(): strings(m(s),t,L,g,**k)
 
 # --- 効果音 ---
-bed(0,10.5,[40,220],.10); 
-for i in range(9): # 打鍵 1.54秒から0.24秒毎
-    x=noise(.05)[:,0]*np.exp(-np.arange(int(.05*SR))/SR*140); add(filt(x,[900,5200],'band'),1.54+.24*i+rng.uniform(-.015,.015),.16*rng.uniform(.7,1.1),-.1,.25)
-bed(10,22.5,[250,900],.10,lfo=.21,depth=.75); bed(10,22.5,[1500,4200],.018,lfo=.17,depth=.8)
-bed(22,34.5,[90,700],.16,lfo=.16,depth=.7); bed(22,34.5,[1500,6000],.022,lfo=.16,depth=.85)
-bed(34,46,[90,600],.10,lfo=.14,depth=.7)
-bed(46.5,55.8,[35,170],.55,fin=4.5,fout=3.5,lfo=.4,depth=.3,send=.4); bed(48.5,54,[400,2600],.05,fin=2.4,fout=2.5,lfo=2.7,depth=.6,send=.5)
-bed(56,68.4,[90,800],.15,lfo=.13,depth=.8); bed(56,68.4,[1200,5000],.02,lfo=.13,depth=.9)
-bed(68,78.4,[70,420],.18,lfo=.3,depth=.4,fin=.8,fout=.4); bed(79,88.4,[300,1100],.035,lfo=.2,depth=.7)
-bed(88,104.5,[250,1200],.085,lfo=.15,depth=.7,fin=3)
-for i in range(5): # 無人の信号音
-    tt=np.arange(int(.10*SR))/SR; add(np.sin(2*np.pi*1950*tt)*np.sin(np.pi*tt/.1)**.5,80+2*i-.5,.018,.25,.9)
-# --- 音楽 --- (主題 A D E F# / F)
-for t,n in[(4.4,'D4'),(6.2,'A3'),(7.5,'D4'),(8.3,'E4'),(9.1,'F4')]: piano(m(n),t,.42)
-chord('D2 A2',7.4,3,.10,att=2)
-# snow: Dm9 Bbmaj7 F C  3秒ずつ
-for i,(ch,ar) in enumerate([('D2 A2 F3','D3 A3 E4 F4 A4 E4'),('Bb1 F2 D3','Bb2 F3 D4 F4 A4 D4'),('F2 C3 A3','F3 C4 G4 A4 C5 G4'),('C2 G2 E3','C3 G3 D4 E4 G4 D4')]):
-    t=10+3*i; chord(ch,t,3,.085,att=1.2,bright=.6)
+def taiko(t,g=1,f=70):
+    tt=np.arange(int(2.2*SR))/SR; x=np.sin(2*np.pi*np.cumsum(f+60*np.exp(-tt*38))/SR)*np.exp(-tt*4.2)+.4*np.sin(2*np.pi*f*1.59*tt)*np.exp(-tt*9); k=filt(rng.normal(size=len(tt)),[200,2600],'band')*np.exp(-tt*70)*.8
+    add(np.tanh((x+k)*1.4),t,.42*g,0,.7)
+def slap(t,g=1): # 札を払う音
+    tt=np.arange(int(.5*SR))/SR; n=rng.normal(size=(len(tt),2)); add(filt(n,[700,7500],'band')*(np.exp(-tt*75)+.10*np.exp(-tt*14))[:,None],t,.9*g,0,.6)
+    add(filt(n,[140,500],'band')*np.exp(-tt*38)[:,None],t,1.3*g,0,.5)
+def whoosh(t,L,g,lo,hi): # 通り過ぎる風切り
+    n=noise(L); tt=np.linspace(0,1,len(n)); o=np.zeros_like(n)
+    for b in range(6):
+        c=lo*(hi/lo)**(1-(b+.5)/6); o+=filt(n,[c*.75,c*1.35],'band')*np.exp(-((tt-(b+.5)/6)*3.4)**2)[:,None]
+    add(o*(np.minimum(1,tt*12)*(1-tt)**1.3)[:,None],t,g,0,.6)
+bed(0,10.5,[40,220],.10); bed(10,20.5,[250,900],.10,lfo=.21,depth=.75); bed(10,20.5,[1500,4200],.018,lfo=.17,depth=.8)
+bed(20,31.5,[90,700],.16,lfo=.16,depth=.7); bed(20,31.5,[1500,6000],.022,lfo=.16,depth=.85)
+bed(31,40.4,[500,2400],.035,lfo=.23,depth=.8)
+for i in range(16): # 鳥の声
+    t=31.6+rng.uniform(0,7.6); tt=np.arange(int(.11*SR))/SR; f=rng.uniform(3200,4700); add(np.sin(2*np.pi*np.cumsum(f+900*np.sin(tt*rng.uniform(40,75)))/SR)*np.sin(np.pi*tt/.11)**2,t,.012,rng.uniform(-.8,.8),1.2)
+bed(40,47,[90,600],.10,lfo=.14,depth=.7); bed(47,65,[60,300],.05,lfo=.1,depth=.4)
+bed(76,92.4,[90,800],.15,lfo=.13,depth=.8); bed(76,92.4,[1200,5000],.02,lfo=.13,depth=.9)
+bed(65.5,76,[300,1100],.03,lfo=.2,depth=.7); bed(92,100.4,[70,420],.18,lfo=.3,depth=.4,fin=.8,fout=.4)
+bed(100,113.4,[250,1200],.085,lfo=.15,depth=.7,fin=3)
+for i in range(3):
+    tt=np.arange(int(.10*SR))/SR; add(np.sin(2*np.pi*1950*tt)*np.sin(np.pi*tt/.1)**.5,71.1+2*i,.018,.25,.9)
+# --- 音楽 --- 主題 D E F# A(5音でかるたの和の響きへ寄せる)
+for t,n in[(1.0,'D4'),(2.4,'A4'),(4.0,'G4'),(4.9,'E4'),(5.6,'D4'),(7.4,'A3'),(8.6,'D4')]: piano(m(n),t,.42,send=.9)
+chord('D2 A2',5.6,4.6,.10,att=2.5)
+for i,(ch,ar) in enumerate([('D2 A2 F3','D3 A3 E4 F4 A4'),('Bb1 F2 D3','Bb2 F3 D4 F4 A4'),('F2 C3 A3','F3 C4 G4 A4 C5'),('C2 G2 E3','C3 G3 D4 E4 G4')]):
+    t=10+2.5*i; chord(ch,t,2.5,.085,att=1.1,bright=.6)
     for j,n in enumerate(ar.split()): piano(m(n),t+.5*j+rng.uniform(-.012,.012),.34+.1*(j==0)+.03*i)
-piano(m('A5'),15.6,.5); piano(m('E6'),15.62,.3)
-# bridge/題名: D major
-riser(26.8,2.2,.05)
-for i,(ch,ar) in enumerate([('G1 D2 B2 F#3','G2 D3 A3 B3 D4 F#4'),('A1 E2 C#3 E3','A2 E3 B3 C#4 E4 A4'),('D2 A2 F#3 A3 D4','D3 A3 E4 F#4 A4 D5'),('G1 D2 B2 D4 F#4','G2 D3 B3 D4 F#4 A4')]):
-    t=[22,25.5,29,31.6][i]; L=[3.5,3.5,2.6,2.6][i]; chord(ch,t,L,[.09,.11,.15,.13][i],att=1,bright=1 if i>1 else .8)
-    for j,n in enumerate(ar.split()): piano(m(n),t+L/6*j,.42+.07*i)
-boom(29,.75); [piano(m(n),29,.8) for n in('D2','D3','A4','D5','F#5')]
-# 日食: 減衰する持続音 -> 皆既で静寂とコーラス
-chord('E2 B2 C3',34,4.6,.10,att=2.5,bright=.6); chord('F#4 G4',35.2,3.4,.035,att=2.5); riser(35.6,3.5,.09); boom(39.1,1.0,50)
-chord('C2 G2 E3 B3 D4',39.2,3.6,.12,att=.6); chord('A1 E2 C3 G3 B3 E4',42.6,3,.14,att=1); chord('B4 E5',39.4,6,.035,att=2.5)
-for t,n in[(39.4,'B4'),(40.4,'E5'),(41.4,'D5'),(42.4,'G4'),(43.2,'B4'),(44.0,'E5'),(44.8,'F#5')]: piano(m(n),t,.45)
-riser(43.8,2.2,.13); boom(46,.7)
-# はやぶさ: 上昇
-for i,ch in enumerate(['E2 B2 G3 B3','C2 G2 E3 C4','G1 D2 B2 D4 G4','D2 A2 F#3 A3 D4']):
-    t=[46.4,48.6,50.8,53.2][i]; L=[2.2,2.2,2.4,2.4][i]; chord(ch,t,L,.10+.022*i,att=.7,bright=.8+.25*i)
-    nt=ch.split()
-    for j in range(8): piano(m(nt[j%len(nt)])+12*(1+(j//len(nt))%2),t+L/8*j,.30+.07*i if t+L/8*j<54.6 else .2)
-boom(50.9,1.1); piano(m('B5'),51,.6); piano(m('G5'),52,.55); piano(m('A5'),53.2,.55); piano(m('F#5'),54.4,.4)
-# 海: ほとんど無音のピアノ -> 灯
-for t,n,v in[(57.0,'D3',.32),(57.0,'A3',.28),(58.2,'F4',.38),(59.6,'E4',.34),(61.0,'D4',.34),(62.2,'A3',.3)]: piano(m(n),t,v,send=.9)
-chord('D2 A2',56.5,5,.06,att=2.5,bright=.5); chord('Bb1 F2 D3 A3',61.4,2.4,.09,att=1.6,bright=.6); chord('F2 C3 A3 C4 F4',63.8,2.1,.12,att=1); chord('C2 G2 E3 G3 E4',65.9,2,.13,att=.9)
-for j,n in enumerate('Bb3 D4 F4 A4 C5 F5 A5 G5 E5 G5'.split()): piano(m(n),62.8+.5*j,.4)
-# 都市: 16分の脈動
-riser(66.6,1.4,.06); boom(68,.7)
-for i,(b,ar) in enumerate([('D2','D4 A4 E5 A4'),('Bb1','D4 F4 C5 F4'),('F2','C4 A4 E5 A4'),('C2','E4 G4 D5 G4')]):
-    t=68+2.5*i; strings(m(b),t,2.4,.17,.9,.15,.4); strings(m(b)+7,t,2.4,.11,.9,.4,.5); chord(' '.join(ar.split()[:3]),t,2.4,.055,att=.8)
-    for j in range(10):
+piano(m('A5'),14.4,.5); piano(m('E6'),14.42,.3)
+riser(22.8,2.2,.05)
+for i,(ch,ar) in enumerate([('G1 D2 B2 F#3','G2 D3 A3 B3 F#4'),('A1 E2 C#3 E3','A2 E3 B3 C#4 E4'),('D2 A2 F#3 A3 D4','D3 A3 E4 F#4 A4 D5'),('G1 D2 B2 D4 F#4','G2 D3 B3 D4 F#4 A4')]):
+    t=[20,22.5,25,28][i]; L=[2.5,2.5,3,3][i]; chord(ch,t,L,[.09,.11,.15,.13][i],att=1,bright=1 if i>1 else .8); q=ar.split()
+    for j,n in enumerate(q): piano(m(n),t+L/len(q)*j,.42+.07*i)
+boom(25,.75); [piano(m(n),25,.8) for n in('D2','D3','A4','D5','F#5')]
+# 桜: オルゴールのように
+for i,(ch,ar) in enumerate([('G2 D3 B3','D5 G5 B5 A5 G5 D5'),('A2 E3 C#4','C#5 E5 A5 B5 A5 E5'),('D2 A2 F#3 A3','A4 D5 F#5 A5 F#5 D5')]):
+    t=31+3*i; chord(ch,t,3,.075,att=1,bright=.8)
+    for j,n in enumerate(ar.split()): piano(m(n),t+.5*j,.40,send=.9)
+    piano(m(ch.split()[0]),t,.4)
+# 日食
+chord('E2 B2 C3',40,2.9,.10,att=1.4,bright=.6); riser(40.4,2.1,.08); boom(42.6,.9,50)
+chord('C2 G2 E3 B3 D4',42.6,2.2,.12,att=.5); chord('A1 E2 C3 G3 B3',44.8,2,.12,att=.7); chord('B4 E5',42.7,4,.035,att=1.5)
+for t,n in[(42.8,'B4'),(43.6,'E5'),(44.4,'D5'),(45.2,'G4'),(45.9,'B4')]: piano(m(n),t,.45)
+riser(45.0,2.0,.09); boom(47,.4)
+# かるた: 琴に似た撥弦と、払う直前の静寂
+def koto(n,t,v=.5,pan=0):
+    f=hz(m(n)); tt=np.arange(int(3*SR))/SR; x=sum(np.sin(2*np.pi*f*k*np.sqrt(1+.0002*k*k)*tt+.3*np.exp(-tt*9)*k)*abs(np.sin(np.pi*k*.13))*2.2/k*np.exp(-tt*(1.3+.75*k)) for k in range(1,15) if f*k<14000)
+    add(x*np.minimum(1,tt/.002),t,.13*v,pan,.75)
+for t,n,v in[(47.8,'D4',.6),(48.0,'A3',.4),(49.0,'Eb4',.5),(49.8,'D4',.5),(50.9,'A4',.6),(51.5,'G4',.45),(51.8,'Eb4',.45),(52.8,'D4',.55),(53.6,'Bb3',.4),(54.3,'A3',.55)]: koto(n,t,v,rng.uniform(-.4,.4))
+strings(m('D2'),48,6,.10,.4,2.5,.8); strings(m('A2'),50,4,.06,.4,2.5,.8)
+for t,g in[(48.0,.35),(51.0,.4),(53.6,.35),(54.4,.4),(54.9,.5)]: taiko(t,g)
+slap(56.0,1.0); taiko(56.02,1.25,58); boom(56.02,.8,45); whoosh(56.05,3.2,.16,250,4200)
+strings(m('D5'),56.4,4.2,.035,.8,1.5,2); strings(m('A5'),57,4,.02,.8,1.8,2)
+for t,n,v in[(57.6,'A5',.4),(58.4,'G5',.35),(59.2,'Eb5',.35),(60.0,'D5',.4)]: koto(n,t,v,.2)
+chord('Bb1 F2 D3 A3',60.8,2,.12,att=.9); chord('C2 G2 E3 G3 D4',62.8,2.1,.14,att=.7); taiko(61,.5); [koto(n,61+.12*j,.5) for j,n in enumerate(['D4','G4','A4','D5'])]
+for t,n in[(61.9,'F5'),(62.8,'E5'),(63.7,'G5')]: piano(m(n),t,.5)
+# 大学、そして音の消えた街
+for i,(ch,ar) in enumerate([('F2 C3 A3 C4','F3 C4 G4 A4 C5'),('C2 G2 E3 B3','C3 G3 D4 E4 B4')]):
+    t=65+2.5*i; chord(ch,t,2.5,.10-.03*i,att=.9)
+    for j,n in enumerate(ar.split()): piano(m(n),t+.5*j,.42-.05*i)
+for t,n in[(70.6,'D4'),(72.0,'E4'),(73.4,'A3'),(74.8,'F4')]: piano(m(n),t,.36,send=1.1)
+strings(m('A4'),71.2,4.6,.03,.6,2.2,1.5)
+# 灯籠の海: 言葉が灯になる
+for i,(ch,ar) in enumerate([('D2 A2 F3','D4 F4 A4 E5'),('Bb1 F2 D3 A3','D4 F4 A4 D5'),('G1 D2 Bb2 F3','Bb3 D4 F4 A4'),('A1 E2 C#3 G3','C#4 E4 G4 A4'),('D2 A2 F#3 A3 D4','D4 F#4 A4 E5 A5 F#5'),('G1 D2 B2 D4 F#4','D4 F#4 B4 A5 F#5 D5')]):
+    t=[76,79,82,84.2,86.6,89.2][i]; L=[3,3,2.2,2.4,2.6,2.8][i]; chord(ch,t,L,[.055,.07,.08,.10,.14,.14][i],att=1.1,bright=.5+.1*i); q=ar.split()
+    for j,n in enumerate(q): piano(m(n),t+L/len(q)*j,.34+.035*i,send=.8)
+boom(86.6,.45)
+# 都市
+riser(90.6,1.4,.06); boom(92,.7)
+for i,(b,ar) in enumerate([('B1','D4 F#4 C#5 F#4'),('G1','D4 B4 F#5 B4'),('D2','D4 A4 E5 A4'),('A1','E4 A4 C#5 A4')]):
+    t=92+2*i; strings(m(b),t,1.9,.17,.9,.15,.4); strings(m(b)+7,t,1.9,.11,.9,.4,.5); chord(' '.join(ar.split()[:3]),t,1.9,.055,att=.7)
+    for j in range(8):
         piano(m(ar.split()[j%4]),t+.25*j,.36+.12*(j%4==0),pan=.5*(-1)**j)
         tt=np.arange(int(.22*SR))/SR; add(np.sin(2*np.pi*np.cumsum(45+70*np.exp(-tt*45))/SR)*np.exp(-tt*16),t+.25*j,.16 if j%2==0 else .07,0,.1)
-# 2020: 音が引く
-for t,n in[(78.6,'D4'),(80.2,'E4'),(81.8,'A3'),(83.6,'F4'),(85.2,'E4')]: piano(m(n),t,.36,send=1.1)
-strings(m('A4'),80,7.5,.03,.6,3,1.5); strings(m('D2'),84,4,.07,.5,3,1)
-# 日の出: 主題全奏
-riser(91.4,2.6,.08)
+# 日の出: 序歌の主題を全奏で
+riser(101.4,2.6,.08)
 P=[('G1 D2 B2 F#3','G2 D3 B3 D4 F#4 A4'),('A1 E2 C#3 A3','A2 E3 A3 C#4 E4 A4'),('D2 A2 F#3 D4 A4','D3 A3 D4 F#4 A4 D5'),('B1 F#2 D3 B3 F#4','B2 F#3 B3 D4 F#4 B4'),('G1 D2 B2 D4 B4','G2 D3 B3 D4 G4 B4'),('A1 E2 C#3 E4 A4 C#5','A2 E3 C#4 E4 A4 C#5')]
-TT=[88,91,94,96.6,99.2,101.8,104.4]
+TT=[100,102,104,106.4,108.8,111,113.2]
 for i,(ch,ar) in enumerate(P):
-    t=TT[i]; L=TT[i+1]-t; chord(ch,t,L,[.07,.09,.13,.135,.15,.15][i],att=.9,bright=.7+.12*i)
+    t=TT[i]; L=TT[i+1]-t; chord(ch,t,L,[.07,.09,.13,.135,.15,.15][i],att=.8,bright=.7+.12*i)
     for j,n in enumerate(ar.split()): piano(m(n),t+L/6*j,.36+.05*i)
     if i>=2: strings(m(ch.split()[0]),t,L,.12,.8,.4,.8)
-for t,n in[(94,'A4'),(94.9,'D5'),(95.8,'E5'),(96.6,'F#5'),(98.3,'D5'),(99.2,'B4'),(100.1,'D5'),(101,'G5'),(101.8,'E5')]: piano(m(n),t,.8); strings(m(n),t,1.3,.09,1.1,.25,.8)
-boom(94,.9); riser(101.8,2.2,.09); boom(104,.6)
-# 終: 未解決のまま残す(続く)
-chord('D2 A2 E3 F#3',104.4,5.4,.08,att=1,rel=3)
-for t,n,v in[(104.6,'D3',.4),(104.6,'A3',.4),(106.2,'A4',.42),(107.2,'D5',.42),(108.2,'E5',.42),(110.2,'A4',.3)]: piano(m(n),t,v,send=.9)
+for t,n in[(104,'D5'),(104.9,'A5'),(105.7,'G5'),(106.4,'F#5'),(107.8,'D5'),(108.8,'B4'),(109.6,'D5'),(110.3,'G5'),(111,'E5')]: piano(m(n),t,.8); strings(m(n),t,1.2,.09,1.1,.25,.8)
+boom(104,.9); taiko(104,.6); riser(111.2,2,.08); boom(113.1,.55)
+chord('D2 A2 E3 F#3',113.3,4,.08,att=.8,rel=2)
+for t,n,v in[(113.6,'D3',.4),(113.6,'A3',.4),(114.6,'D4',.42),(115.4,'A4',.42),(116.2,'E5',.42)]: piano(m(n),t,v,send=.9)
 # --- 残響・マスター ---
 L=int(4.2*SR); tt=np.arange(L)/SR; ir=rng.normal(size=(L,2))
 ir=.55*filt(ir,2200,'low')*np.exp(-tt*1.45)[:,None]+.45*filt(ir,[300,7000],'band')*np.exp(-tt*2.9)[:,None]; ir[:int(.018*SR)]=0; ir/=np.sqrt((ir**2).sum(0))
@@ -126,4 +148,4 @@ x=dry+.85*filt(w,110,'high'); x=filt(x,26,'high');
 env=np.sqrt(filt((x**2).mean(1),2.5,'low',1).clip(1e-9)); x*=(1/np.maximum(1,(env/.10))**.35)[:,None]
 x/=np.percentile(np.abs(x),99.97); x=np.tanh(x*1.05)*.88; t=np.arange(N)/SR; x*=(ss(t,0,.3)*ss(D-t,0,2.2))[:,None]
 wavfile.write(sys.argv[1],SR,(x*32767).astype(np.int16)); 
-print('sec-rms',[round(float(20*np.log10(np.sqrt((x[int(a*SR):int(b*SR)]**2).mean())+1e-9)),1) for a,b in[(0,10),(10,22),(22,34),(34,46),(46,56),(56,68),(68,78),(78,88),(88,104),(104,114)]])
+print('sec-rms',[round(float(20*np.log10(np.sqrt((x[int(a*SR):int(b*SR)]**2).mean())+1e-9)),1) for a,b in[(0,10),(10,20),(20,31),(31,40),(40,47),(47,56),(56,65),(65,76),(76,92),(92,100),(100,113),(113,119)]])
