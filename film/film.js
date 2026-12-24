@@ -127,7 +127,7 @@ window.render=T=>{const i=TL.findIndex(s=>T<s[2]),[nm,a,b,nd]=TL[i<0?TL.length-1
  if(nm=='city'){E=1.35*inn(.9)*out(.8);stk=.14;G=[.004,.004,.024]}
  if(nm=='cityday'){cityMatte(t,d);useM=true;A=[1,L(.05,.012,t/d),0,0];E=.80*inn(1.2)*out(.9);const f=.95;sun=[.5,.5+0*.085*f];ray=.35;stk=.05;G=[.0,.010,.022]}
  if(nm=='sakura'){sakuraMatte(t,d);useM=true;E=L(.50,.60,t/d)*inn(1.2)*out(.8);sun=[.5-.12/asp,.67];ray=.30;stk=.03;G=[.012,.004,.014]}
- if(nm=='karuta'){E=1.25*inn(1.6)*out(.9)*(1-.55*Math.exp(-Math.pow((t-8.75)*5,2)));stk=.05;G=[.004,.003,.010]}
+ if(nm=='karuta'){wh=(1-$(t,0,1.5))*.98;E=1.25*out(.9)*(1-.55*Math.exp(-Math.pow((t-8.75)*5,2)));stk=.05;G=[.004,.003,.010]}
  if(nm=='sunrise'){const e=$(t,1.5,8.5);hillMatte(t,d,e);useM=true;A=[e,L(-.012,.078,$(t,1,11)),0,0];E=L(.95,.60,e)*inn(1.6);const f=1.25;sun=[.5+.14*f/asp,.5+(A[1]+.055)*f];ray=.35*e;wh=$(t,d-1,d)*.97;G=[.012,.004,.022]}
  if(nm=='end'){wh=(1-$(t,0,1.6))*.97;E=out(.8)}
  if(useM)up(mT,M);text(T);up(xT,X);
